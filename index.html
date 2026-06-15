@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>英语大富翁</title>
+  <style>
+    :root {
+      --ink: #172026;
+      --muted: #667582;
+      --line: #d8e1e8;
+      --paper: #f7f4ea;
+      --panel: #ffffff;
+      --blue: #2f74d0;
+      --green: #2f9b67;
+      --yellow: #f0b73e;
+      --red: #d95a4a;
+      --purple: #7c62c8;
+      --dark: #25313a;
+      --shadow: 0 20px 60px rgba(31, 45, 56, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(240, 183, 62, 0.24), transparent 28%),
+        radial-gradient(circle at 88% 18%, rgba(47, 155, 103, 0.15), transparent 24%),
+        linear-gradient(135deg, #faf6eb 0%, #edf4f6 48%, #f8f8f1 100%);
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .app {
+      width: min(1460px, 100%);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 22px;
+      display: grid;
+      grid-template-columns: minmax(620px, 1fr) 390px;
+      gap: 22px;
+    }
+
+    .topbar {
+      min-height: 68px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(34px, 5vw, 58px);
+      line-height: 0.95;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin-top: 8px;
+      color: var(--muted);
+      font-weight: 750;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 8px 13px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.78);
+      box-shadow: 0 8px 24px rgba(31, 45, 56, 0.08);
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .board-wrap {
+      min-height: calc(100vh - 118px);
+      display: grid;
+      place-items: center;
+      padding: 6px;
+    }
+
+    .board {
+      position: relative;
+      width: min(100%, 900px);
+      aspect-ratio: 1;
+      display: grid;
+      grid-template-columns: repeat(11, 1fr);
+      grid-template-rows: repeat(11, 1fr);
+      gap: 5px;
+      padding: 8px;
+      border-radius: 8px;
+      background: #cbd7d8;
+      box-shadow: var(--shadow);
+    }
+
+    .tile {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      border: 1px solid rgba(23, 32, 38, 0.1);
+      border-radius: 7px;
+      background: #fbfcf8;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 7px;
+      overflow: hidden;
+      transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+
+    .tile::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 8px;
+      background: var(--accent, var(--blue));
+    }
+
+    .tile.active {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 24px rgba(23, 32, 38, 0.18);
+      z-index: 2;
+    }
+
+    .tile.owned-a {
+      box-shadow: inset 0 0 0 3px rgba(47, 116, 208, 0.28);
+    }
+
+    .tile.owned-b {
+      box-shadow: inset 0 0 0 3px rgba(217, 90, 74, 0.28);
+    }
+
+    .tile-index {
+      color: rgba(23, 32, 38, 0.45);
+      font-size: clamp(9px, 1vw, 12px);
+      font-weight: 900;
+    }
+
+    .tile-name {
+      width: 100%;
+      font-size: clamp(10px, 1.2vw, 16px);
+      line-height: 1.05;
+      font-weight: 950;
+      overflow-wrap: anywhere;
+    }
+
+    .tile-price {
+      color: var(--muted);
+      font-size: clamp(9px, 1vw, 12px);
+      font-weight: 850;
+    }
+
+    .center {
+      grid-column: 2 / 11;
+      grid-row: 2 / 11;
+      border: 1px solid rgba(23, 32, 38, 0.1);
+      border-radius: 8px;
+      background:
+        linear-gradient(rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.72)),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640' viewBox='0 0 640 640'%3E%3Crect width='640' height='640' fill='%23f5efe0'/%3E%3Cg opacity='.25' fill='none' stroke='%232f74d0' stroke-width='10'%3E%3Cpath d='M78 500 C184 398 255 452 326 340 S470 198 570 112'/%3E%3Cpath d='M84 134 C212 238 245 134 370 220 S475 370 566 306'/%3E%3C/g%3E%3Cg fill='%23d95a4a' opacity='.36'%3E%3Ccircle cx='160' cy='170' r='24'/%3E%3Ccircle cx='470' cy='452' r='20'/%3E%3Ccircle cx='320' cy='320' r='28'/%3E%3C/g%3E%3Cg fill='%232f9b67' opacity='.36'%3E%3Crect x='110' y='390' width='62' height='62' rx='10'/%3E%3Crect x='430' y='146' width='74' height='48' rx='10'/%3E%3C/g%3E%3C/svg%3E");
+      background-size: cover;
+      display: grid;
+      grid-template-rows: 1fr auto;
+      align-items: center;
+      padding: clamp(18px, 4vw, 44px);
+      overflow: hidden;
+    }
+
+    .brand h2 {
+      margin: 0;
+      max-width: 560px;
+      font-size: clamp(46px, 8vw, 104px);
+      line-height: 0.9;
+      letter-spacing: 0;
+    }
+
+    .brand p {
+      max-width: 520px;
+      margin: 18px 0 0;
+      color: #33414b;
+      font-size: clamp(16px, 2vw, 22px);
+      line-height: 1.42;
+      font-weight: 800;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 30px;
+      padding: 5px 8px;
+      border: 1px solid rgba(23, 32, 38, 0.12);
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.82);
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      background: var(--accent);
+    }
+
+    .marker {
+      position: absolute;
+      right: 7px;
+      bottom: 7px;
+      width: clamp(18px, 2.3vw, 26px);
+      height: clamp(18px, 2.3vw, 26px);
+      border-radius: 50%;
+      border: 3px solid #fff;
+      background: var(--token);
+      box-shadow: 0 4px 10px rgba(23, 32, 38, 0.28);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 950;
+    }
+
+    .side {
+      display: grid;
+      grid-template-rows: auto auto 1fr auto auto;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: 0 12px 36px rgba(31, 45, 56, 0.1);
+      padding: 14px;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .panel-title h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .kind {
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: var(--accent, var(--blue));
+      color: #fff;
+      font-size: 12px;
+      font-weight: 950;
+    }
+
+    .players {
+      display: grid;
+      gap: 10px;
+    }
+
+    .player-row {
+      display: grid;
+      grid-template-columns: 28px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      min-height: 50px;
+      padding: 9px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fff;
+    }
+
+    .player-row.current {
+      border-color: rgba(47, 116, 208, 0.58);
+      box-shadow: inset 0 0 0 2px rgba(47, 116, 208, 0.14);
+    }
+
+    .dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--token);
+      box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.13);
+    }
+
+    .name {
+      font-weight: 950;
+    }
+
+    .meta {
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .money {
+      color: var(--green);
+      font-weight: 950;
+      white-space: nowrap;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 84px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .dice {
+      width: 84px;
+      height: 84px;
+      border: 2px solid var(--dark);
+      border-radius: 8px;
+      background: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 42px;
+      font-weight: 950;
+      box-shadow: inset 0 -8px 0 rgba(23, 32, 38, 0.07);
+    }
+
+    .buttons,
+    .answers {
+      display: grid;
+      gap: 8px;
+    }
+
+    .btn {
+      min-height: 42px;
+      border: 0;
+      border-radius: 7px;
+      background: var(--blue);
+      color: #fff;
+      font-weight: 950;
+      box-shadow: 0 8px 18px rgba(47, 116, 208, 0.24);
+    }
+
+    .btn.secondary {
+      background: var(--dark);
+      box-shadow: 0 8px 18px rgba(23, 32, 38, 0.16);
+    }
+
+    .btn:disabled {
+      cursor: default;
+      opacity: 0.55;
+      box-shadow: none;
+    }
+
+    .status {
+      margin-top: 10px;
+      color: var(--muted);
+      font-weight: 800;
+      line-height: 1.45;
+    }
+
+    .question {
+      min-height: 86px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcf8;
+      font-size: 18px;
+      line-height: 1.38;
+      font-weight: 900;
+    }
+
+    .answers {
+      margin-top: 12px;
+    }
+
+    .answer {
+      min-height: 42px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fff;
+      color: var(--ink);
+      text-align: left;
+      font-weight: 850;
+    }
+
+    .answer.correct {
+      border-color: rgba(47, 155, 103, 0.65);
+      background: rgba(47, 155, 103, 0.12);
+    }
+
+    .answer.wrong {
+      border-color: rgba(217, 90, 74, 0.65);
+      background: rgba(217, 90, 74, 0.12);
+    }
+
+    .log {
+      min-height: 128px;
+      max-height: 190px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .log-line {
+      padding: 9px 10px;
+      border-left: 4px solid var(--line);
+      background: rgba(255, 255, 255, 0.8);
+      border-radius: 4px 7px 7px 4px;
+      color: #31404a;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+
+    .footer-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 1080px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .side {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto auto auto;
+      }
+
+      .question-panel,
+      .log-panel,
+      .footer-actions {
+        grid-column: span 2;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .app {
+        padding: 12px;
+        gap: 12px;
+      }
+
+      .topbar {
+        flex-direction: column;
+      }
+
+      .board {
+        gap: 3px;
+        padding: 5px;
+      }
+
+      .tile {
+        padding: 4px;
+        border-radius: 5px;
+      }
+
+      .tile-index,
+      .tile-price {
+        display: none;
+      }
+
+      .tile-name {
+        font-size: 8px;
+      }
+
+      .brand h2 {
+        font-size: 35px;
+      }
+
+      .brand p {
+        font-size: 13px;
+      }
+
+      .legend {
+        display: none;
+      }
+
+      .side {
+        grid-template-columns: 1fr;
+      }
+
+      .question-panel,
+      .log-panel,
+      .footer-actions {
+        grid-column: span 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section>
+      <div class="topbar">
+        <div>
+          <h1>英语大富翁</h1>
+          <div class="subtitle">掷骰前进，答英语题，买地收租，十二回合决胜。</div>
+        </div>
+        <div class="pill">回合 <span id="round">1</span> / <span id="maxRound">12</span></div>
+      </div>
+
+      <div class="board-wrap">
+        <div class="board" id="board">
+          <div class="center">
+            <div class="brand">
+              <h2>Word City</h2>
+              <p>Build your vocabulary district by answering questions and buying English landmarks.</p>
+            </div>
+            <div class="legend">
+              <span class="tag"><span class="swatch" style="--accent: var(--blue)"></span>单词</span>
+              <span class="tag"><span class="swatch" style="--accent: var(--green)"></span>语法</span>
+              <span class="tag"><span class="swatch" style="--accent: var(--yellow)"></span>机会</span>
+              <span class="tag"><span class="swatch" style="--accent: var(--red)"></span>惩罚</span>
+              <span class="tag"><span class="swatch" style="--accent: var(--purple)"></span>口语</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="panel">
+        <div class="panel-title">
+          <h3>玩家</h3>
+          <span class="kind" style="--accent: var(--green)">金币</span>
+        </div>
+        <div class="players" id="players"></div>
+      </section>
+
+      <section class="panel">
+        <div class="controls">
+          <div class="dice" id="dice">1</div>
+          <div class="buttons">
+            <button class="btn" id="rollBtn">掷骰子</button>
+            <button class="btn secondary" id="buyBtn" disabled>购买地块</button>
+          </div>
+        </div>
+        <div class="status" id="status">Player A 从起点开始。</div>
+      </section>
+
+      <section class="panel question-panel">
+        <div class="panel-title">
+          <h3 id="cardHeading">英语题卡</h3>
+          <span class="kind" id="cardKind">Ready</span>
+        </div>
+        <div class="question" id="question">点击“掷骰子”开始第一道英语挑战。</div>
+        <div class="answers" id="answers"></div>
+        <div class="status" id="feedback"></div>
+      </section>
+
+      <section class="panel log-panel">
+        <div class="panel-title">
+          <h3>游戏记录</h3>
+          <span class="kind" style="--accent: var(--yellow)">Live</span>
+        </div>
+        <div class="log" id="log"></div>
+      </section>
+
+      <div class="footer-actions">
+        <button class="btn secondary" id="endBtn">结束回合</button>
+        <button class="btn secondary" id="resetBtn">重新开始</button>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const boardEl = document.getElementById("board");
+    const playersEl = document.getElementById("players");
+    const diceEl = document.getElementById("dice");
+    const rollBtn = document.getElementById("rollBtn");
+    const buyBtn = document.getElementById("buyBtn");
+    const endBtn = document.getElementById("endBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const statusEl = document.getElementById("status");
+    const questionEl = document.getElementById("question");
+    const answersEl = document.getElementById("answers");
+    const feedbackEl = document.getElementById("feedback");
+    const cardKindEl = document.getElementById("cardKind");
+    const cardHeadingEl = document.getElementById("cardHeading");
+    const roundEl = document.getElementById("round");
+    const logEl = document.getElementById("log");
+
+    const maxRounds = 12;
+    const colors = {
+      start: "#25313a",
+      vocab: "var(--blue)",
+      grammar: "var(--green)",
+      chance: "var(--yellow)",
+      penalty: "var(--red)",
+      speak: "var(--purple)"
+    };
+
+    const tiles = [
+      { name: "GO", type: "start", price: 0 },
+      { name: "apple", type: "vocab", price: 60 },
+      { name: "Past Tense", type: "grammar", price: 80 },
+      { name: "Chance", type: "chance", price: 0 },
+      { name: "library", type: "vocab", price: 70 },
+      { name: "Speak", type: "speak", price: 90 },
+      { name: "Wrong Turn", type: "penalty", price: 0 },
+      { name: "journey", type: "vocab", price: 90 },
+      { name: "Articles", type: "grammar", price: 90 },
+      { name: "Bonus", type: "chance", price: 0 },
+      { name: "ocean", type: "vocab", price: 110 },
+      { name: "museum", type: "vocab", price: 110 },
+      { name: "Speak", type: "speak", price: 100 },
+      { name: "Prepositions", type: "grammar", price: 100 },
+      { name: "Tax", type: "penalty", price: 0 },
+      { name: "harbor", type: "vocab", price: 120 },
+      { name: "Chance", type: "chance", price: 0 },
+      { name: "Comparative", type: "grammar", price: 120 },
+      { name: "market", type: "vocab", price: 130 },
+      { name: "Speak", type: "speak", price: 120 },
+      { name: "airport", type: "vocab", price: 140 },
+      { name: "Modal Verbs", type: "grammar", price: 140 },
+      { name: "Penalty", type: "penalty", price: 0 },
+      { name: "festival", type: "vocab", price: 150 },
+      { name: "Chance", type: "chance", price: 0 },
+      { name: "Passive", type: "grammar", price: 150 },
+      { name: "college", type: "vocab", price: 160 },
+      { name: "Speak", type: "speak", price: 140 },
+      { name: "stadium", type: "vocab", price: 170 },
+      { name: "Conditionals", type: "grammar", price: 170 },
+      { name: "Lucky", type: "chance", price: 0 },
+      { name: "downtown", type: "vocab", price: 180 },
+      { name: "Penalty", type: "penalty", price: 0 },
+      { name: "Relative Clauses", type: "grammar", price: 190 },
+      { name: "gallery", type: "vocab", price: 190 },
+      { name: "Speak", type: "speak", price: 180 },
+      { name: "Finish Bonus", type: "chance", price: 0 },
+      { name: "mountain", type: "vocab", price: 210 },
+      { name: "Perfect Tense", type: "grammar", price: 210 },
+      { name: "GO+", type: "chance", price: 0 }
+    ];
+
+    const questions = {
+      vocab: [
+        { q: "What does “library” mean?", a: ["图书馆", "电影院", "医院", "银行"], correct: 0 },
+        { q: "Choose the opposite of “expensive”.", a: ["cheap", "heavy", "bright", "late"], correct: 0 },
+        { q: "Which word means “旅行”?", a: ["journey", "kitchen", "weather", "answer"], correct: 0 },
+        { q: "Complete: The sea is also called the ____.", a: ["ocean", "station", "garden", "ticket"], correct: 0 },
+        { q: "Which word is a place for art?", a: ["gallery", "airport", "harbor", "stadium"], correct: 0 },
+        { q: "What does “mountain” mean?", a: ["山", "河流", "森林", "城市"], correct: 0 }
+      ],
+      grammar: [
+        { q: "Choose the past tense: I ____ to school yesterday.", a: ["went", "go", "goes", "going"], correct: 0 },
+        { q: "Choose the article: She has ____ orange.", a: ["an", "a", "the", "zero"], correct: 0 },
+        { q: "Complete: The book is ____ the desk.", a: ["on", "happy", "quickly", "because"], correct: 0 },
+        { q: "Choose the comparative: This road is ____ than that one.", a: ["longer", "long", "longest", "more long"], correct: 0 },
+        { q: "Complete: If it rains, we ____ at home.", a: ["will stay", "stayed", "stays", "staying"], correct: 0 },
+        { q: "Choose the modal verb: You ____ finish your homework.", a: ["should", "table", "slowly", "yesterday"], correct: 0 }
+      ],
+      speak: [
+        { q: "Pick the best sentence using “because”.", a: ["I stayed home because it rained.", "Because home stayed I.", "It because rained.", "Stayed because I."], correct: 0 },
+        { q: "Pick the best classroom request.", a: ["May I ask a question?", "Question I may ask?", "I question may?", "Ask may I question?"], correct: 0 },
+        { q: "Choose a natural self-introduction.", a: ["My name is Lily.", "Name my Lily is.", "Lily name my.", "Is name Lily my."], correct: 0 },
+        { q: "Choose a polite answer to “How are you?”", a: ["I’m fine, thanks.", "I am five.", "Fine are you.", "Thanks fine I."], correct: 0 }
+      ]
+    };
+
+    const chanceCards = [
+      { text: "You found a useful phrasebook. Gain $80.", coins: 80, move: 0 },
+      { text: "You helped a classmate pronounce a word. Gain $60.", coins: 60, move: 0 },
+      { text: "You won a spelling sprint. Gain $100.", coins: 100, move: 0 },
+      { text: "You missed the bus to Word City. Lose $40.", coins: -40, move: 0 },
+      { text: "Free reading hour. Move forward 2 spaces.", coins: 0, move: 2 }
+    ];
+
+    let players;
+    let current;
+    let round;
+    let hasRolled;
+    let answered;
+    let pendingBuy;
+
+    function pathFor(index) {
+      if (index <= 10) return { row: 11, col: 11 - index };
+      if (index <= 20) return { row: 21 - index, col: 1 };
+      if (index <= 30) return { row: 1, col: index - 19 };
+      return { row: index - 29, col: 11 };
+    }
+
+    function init() {
+      players = [
+        { name: "Player A", coins: 500, position: 0, token: "#2f74d0", owned: [] },
+        { name: "Player B", coins: 500, position: 0, token: "#d95a4a", owned: [] }
+      ];
+      current = 0;
+      round = 1;
+      hasRolled = false;
+      answered = true;
+      pendingBuy = null;
+      document.getElementById("maxRound").textContent = maxRounds;
+      buildBoard();
+      logEl.innerHTML = "";
+      setCard("Ready", "点击“掷骰子”开始第一道英语挑战。", [], "start");
+      statusEl.textContent = "Player A 从起点开始。";
+      rollBtn.disabled = false;
+      endBtn.disabled = false;
+      addLog("游戏开始。Player A 先手。");
+      render();
+    }
+
+    function buildBoard() {
+      boardEl.querySelectorAll(".tile").forEach((node) => node.remove());
+      tiles.forEach((tile, index) => {
+        const pos = pathFor(index);
+        const el = document.createElement("div");
+        el.className = "tile";
+        el.dataset.index = index;
+        el.style.gridRow = pos.row;
+        el.style.gridColumn = pos.col;
+        el.style.setProperty("--accent", colors[tile.type]);
+        el.innerHTML = `
+          <div class="tile-index">${index}</div>
+          <div class="tile-name">${tile.name}</div>
+          <div class="tile-price">${tile.price ? "$" + tile.price : tile.type.toUpperCase()}</div>
+        `;
+        boardEl.appendChild(el);
+      });
+    }
+
+    function render() {
+      roundEl.textContent = round;
+      playersEl.innerHTML = "";
+      players.forEach((player, index) => {
+        const row = document.createElement("div");
+        row.className = `player-row ${index === current ? "current" : ""}`;
+        row.innerHTML = `
+          <span class="dot" style="--token: ${player.token}"></span>
+          <span>
+            <div class="name">${player.name}</div>
+            <div class="meta">位置 ${player.position} · 地块 ${player.owned.length} · 总值 $${totalValue(player)}</div>
+          </span>
+          <span class="money">$${player.coins}</span>
+        `;
+        playersEl.appendChild(row);
+      });
+
+      boardEl.querySelectorAll(".marker").forEach((node) => node.remove());
+      boardEl.querySelectorAll(".tile").forEach((node) => {
+        const index = Number(node.dataset.index);
+        node.classList.toggle("active", players.some((p) => p.position === index));
+        node.classList.toggle("owned-a", players[0].owned.includes(index));
+        node.classList.toggle("owned-b", players[1].owned.includes(index));
+      });
+
+      players.forEach((player, index) => {
+        const tile = boardEl.querySelector(`.tile[data-index="${player.position}"]`);
+        const marker = document.createElement("div");
+        marker.className = "marker";
+        marker.style.setProperty("--token", player.token);
+        marker.style.right = `${7 + index * 24}px`;
+        marker.textContent = index + 1;
+        tile.appendChild(marker);
+      });
+
+      buyBtn.disabled = pendingBuy === null;
+      rollBtn.disabled = hasRolled && !answered;
+    }
+
+    function setCard(kind, question, answers, type) {
+      cardKindEl.textContent = kind;
+      cardKindEl.style.setProperty("--accent", colors[type] || colors.start);
+      cardHeadingEl.textContent = kind === "Ready" ? "英语题卡" : `${kind} 卡`;
+      questionEl.textContent = question;
+      answersEl.innerHTML = "";
+      feedbackEl.textContent = "";
+      answers.forEach((answer, index) => {
+        const button = document.createElement("button");
+        button.className = "answer";
+        button.textContent = answer.text;
+        button.addEventListener("click", () => answerQuestion(index, answer.correct));
+        answersEl.appendChild(button);
+      });
+    }
+
+    function roll() {
+      if (hasRolled && !answered) return;
+      const player = players[current];
+      const oldPosition = player.position;
+      const value = Math.floor(Math.random() * 6) + 1;
+      diceEl.textContent = value;
+      player.position = (player.position + value) % tiles.length;
+      if (player.position < oldPosition) {
+        player.coins += 120;
+        addLog(`${player.name} 经过 GO，获得 $120。`);
+      }
+      hasRolled = true;
+      answered = false;
+      pendingBuy = null;
+      resolveTile(value);
+      render();
+    }
+
+    function resolveTile(value) {
+      const player = players[current];
+      const tile = tiles[player.position];
+      statusEl.textContent = `${player.name} 掷出 ${value}，到达 ${tile.name}。`;
+
+      if (tile.type === "chance") {
+        handleChance(player);
+        answered = true;
+        return;
+      }
+
+      if (tile.type === "penalty") {
+        player.coins = Math.max(0, player.coins - 70);
+        setCard("Penalty", "Oops. Lose $70 and review your notes.", [], "penalty");
+        addLog(`${player.name} 在 ${tile.name} 损失 $70。`);
+        answered = true;
+        return;
+      }
+
+      if (tile.type === "start") {
+        player.coins += 80;
+        setCard("GO", "Great start. Gain $80.", [], "start");
+        addLog(`${player.name} 在 GO 获得 $80。`);
+        answered = true;
+        return;
+      }
+
+      const owner = ownerOf(player.position);
+      if (owner && owner !== player) {
+        const rent = Math.ceil(tile.price * 0.25);
+        player.coins = Math.max(0, player.coins - rent);
+        owner.coins += rent;
+        setCard("Rent", `${tile.name} belongs to ${owner.name}. Pay $${rent}.`, [], tile.type);
+        addLog(`${player.name} 向 ${owner.name} 支付租金 $${rent}。`);
+        answered = true;
+        return;
+      }
+
+      const card = drawQuestion(tile.type);
+      setCard(labelFor(tile.type), card.q, card.answers, tile.type);
+      addLog(`${player.name} 抽到 ${labelFor(tile.type)} 题。`);
+    }
+
+    function handleChance(player) {
+      const card = chanceCards[Math.floor(Math.random() * chanceCards.length)];
+      player.coins = Math.max(0, player.coins + card.coins);
+      if (card.move) {
+        player.position = (player.position + card.move) % tiles.length;
+      }
+      setCard("Chance", card.text, [], "chance");
+      addLog(`${player.name}: ${card.text}`);
+    }
+
+    function drawQuestion(type) {
+      const pile = questions[type] || questions.vocab;
+      const item = pile[Math.floor(Math.random() * pile.length)];
+      const mapped = item.a.map((text, index) => ({ text, correct: index === item.correct }));
+      return { q: item.q, answers: shuffle(mapped) };
+    }
+
+    function shuffle(items) {
+      return items
+        .map((value) => ({ value, sort: Math.random() }))
+        .sort((a, b) => a.sort - b.sort)
+        .map(({ value }) => value);
+    }
+
+    function answerQuestion(index, correct) {
+      if (answered) return;
+      const buttons = [...answersEl.querySelectorAll(".answer")];
+      buttons.forEach((button) => {
+        button.disabled = true;
+      });
+      buttons[index].classList.add(correct ? "correct" : "wrong");
+      buttons.forEach((button) => {
+        const answer = button.textContent;
+        const type = tiles[players[current].position].type;
+        const isCorrect = (questions[type] || []).some((item) => item.a[item.correct] === answer);
+        if (isCorrect) button.classList.add("correct");
+      });
+
+      const player = players[current];
+      const tile = tiles[player.position];
+      if (correct) {
+        const reward = tile.type === "speak" ? 120 : 90;
+        player.coins += reward;
+        pendingBuy = tile.price && !ownerOf(player.position) ? player.position : null;
+        feedbackEl.textContent = `答对了！${player.name} 获得 $${reward}。`;
+        addLog(`${player.name} 答对，获得 $${reward}。`);
+      } else {
+        player.coins = Math.max(0, player.coins - 30);
+        pendingBuy = null;
+        feedbackEl.textContent = `差一点。${player.name} 扣除 $30。`;
+        addLog(`${player.name} 答错，扣除 $30。`);
+      }
+      answered = true;
+      render();
+    }
+
+    function buyTile() {
+      if (pendingBuy === null) return;
+      const player = players[current];
+      const tile = tiles[pendingBuy];
+      if (player.coins < tile.price) {
+        feedbackEl.textContent = "金币不足，暂时不能购买这个地块。";
+        return;
+      }
+      player.coins -= tile.price;
+      player.owned.push(pendingBuy);
+      addLog(`${player.name} 用 $${tile.price} 买下 ${tile.name}。`);
+      feedbackEl.textContent = `${player.name} 已买下 ${tile.name}。`;
+      pendingBuy = null;
+      render();
+    }
+
+    function endTurn() {
+      if (!answered && hasRolled) {
+        feedbackEl.textContent = "先回答当前题卡，再结束回合。";
+        return;
+      }
+      current = (current + 1) % players.length;
+      if (current === 0) round += 1;
+      if (round > maxRounds) {
+        finishGame();
+        return;
+      }
+      hasRolled = false;
+      answered = true;
+      pendingBuy = null;
+      statusEl.textContent = `${players[current].name} 的回合。`;
+      setCard("Ready", "点击“掷骰子”抽取下一张英语题卡。", [], "start");
+      render();
+    }
+
+    function finishGame() {
+      const ranked = [...players].sort((a, b) => totalValue(b) - totalValue(a));
+      const winner = ranked[0];
+      statusEl.textContent = `${winner.name} 获胜，总资产 $${totalValue(winner)}。`;
+      setCard("Game Over", `${winner.name} wins. Cash plus properties: $${totalValue(winner)}.`, [], "chance");
+      addLog(`游戏结束。${winner.name} 以 $${totalValue(winner)} 总资产获胜。`);
+      rollBtn.disabled = true;
+      endBtn.disabled = true;
+      buyBtn.disabled = true;
+    }
+
+    function totalValue(player) {
+      return player.coins + player.owned.reduce((sum, index) => sum + tiles[index].price, 0);
+    }
+
+    function ownerOf(tileIndex) {
+      return players.find((player) => player.owned.includes(tileIndex));
+    }
+
+    function labelFor(type) {
+      return {
+        vocab: "Vocabulary",
+        grammar: "Grammar",
+        speak: "Speaking"
+      }[type] || "Question";
+    }
+
+    function addLog(text) {
+      const line = document.createElement("div");
+      line.className = "log-line";
+      line.textContent = text;
+      logEl.prepend(line);
+    }
+
+    rollBtn.addEventListener("click", roll);
+    buyBtn.addEventListener("click", buyTile);
+    endBtn.addEventListener("click", endTurn);
+    resetBtn.addEventListener("click", init);
+
+    init();
+  </script>
+</body>
+</html>
